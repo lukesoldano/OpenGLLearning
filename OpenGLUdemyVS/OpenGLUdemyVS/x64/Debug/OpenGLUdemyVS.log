@@ -1,0 +1,4 @@
+﻿  main.cpp
+G:\OpenGLUdemy\OpenGLUdemyVS\main.cpp(134,30): warning C4244: 'initializing': conversion from 'double' to 'GLfloat', possible loss of data
+  OpenGLUdemyVS.vcxproj -> G:\OpenGLUdemy\OpenGLUdemyVS\x64\Debug\OpenGLUdemyVS.exe
+          1 file(s) copied.

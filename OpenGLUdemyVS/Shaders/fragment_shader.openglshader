@@ -1,0 +1,18 @@
+#version 330
+
+// Differs from vertex shader as well in that we don't provide input, its input is
+// the results of earlier stages
+// Whatever is defined as an out value will be automatically understood as the
+// output as fragment shaders usually only output a single value
+
+in vec4 vertex_color;
+in vec2 texture_coordinates;
+
+out vec4 color;
+
+uniform sampler2D texture_sampler;
+
+void main()
+{
+	color = texture(texture_sampler, texture_coordinates);
+}
