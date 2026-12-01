@@ -2,6 +2,7 @@
 
 layout (location = 0) in vec3 pos;
 layout (location = 1) in vec2 texture;
+layout (location = 2) in vec3 in_normal;
 
 uniform mat4 model;
 uniform mat4 projection;
@@ -9,10 +10,21 @@ uniform mat4 view;
 
 out vec4 vertex_color;
 out vec2 texture_coordinates;
+out vec3 normal;
+out vec3 fragment_position;
 
 void main()
 {
     gl_Position = projection * view * model * vec4(pos, 1.0);
     vertex_color = vec4(clamp(pos, 0.0f, 1.0f), 1.0f);
+
     texture_coordinates = texture;
+
+    // If we scale in one dimmension, normal is affected, so we must invert scaling that may be non-uniform
+    // Transforms in fourth column, so we can remove it and go 3x3
+    // Alternatively input normal could be 4x4 with all zeroes in fourth row/column
+    normal = mat3(transpose(inverse(model))) * in_normal;
+
+    // .xyz = swizzle
+    fragment_position = (model * vec4(pos, 1.0)).xyz;
 }

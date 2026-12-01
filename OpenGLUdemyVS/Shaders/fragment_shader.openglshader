@@ -7,12 +7,56 @@
 
 in vec4 vertex_color;
 in vec2 texture_coordinates;
+in vec3 normal;
+in vec3 fragment_position;
 
 out vec4 color;
 
+struct DirectionalLight 
+{
+	vec3 m_color;
+	float m_ambient_intensity;
+	vec3 m_direction;
+	float m_diffuse_intensity;
+};
+
+struct Material
+{
+	float m_specular_intensity;
+	float m_shininess;
+};
+
 uniform sampler2D texture_sampler;
+uniform DirectionalLight directional_light;
+uniform Material material;
+uniform vec3 eye_position;
 
 void main()
 {
-	color = texture(texture_sampler, texture_coordinates);
+	// Directional light color and intensity
+	vec4 ambient_color = vec4(directional_light.m_color, 1.0f) * directional_light.m_ambient_intensity;
+	
+	// Angle of the light hitting the surface
+	// A.B = |A||B|*cos(angle) = cos(angle) [when normalized]
+	// Must be zero if below zero
+	float diffuse_factor = max(dot(normalize(normal), normalize(directional_light.m_direction)), 0.0f);
+	vec4 diffuse_color = vec4(directional_light.m_color, 1.0f) * directional_light.m_diffuse_intensity * diffuse_factor;
+
+	// If no diffuse lighting, definitely no specular lighting
+	vec4 specular_color = vec4(0, 0, 0, 0);
+	if (diffuse_factor > 0.0f)
+	{
+		vec3 fragment_to_eye = normalize(eye_position - fragment_position);
+		vec3 reflected_vertex = normalize(reflect(directional_light.m_direction, normalize(normal)));
+		
+		float specular_factor = dot(fragment_to_eye, reflected_vertex);
+		if (specular_factor > 0.0f)
+		{
+			specular_factor = pow(specular_factor, material.m_shininess);
+			specular_color = vec4(directional_light.m_color * material.m_specular_intensity * specular_factor, 1.0f);
+		}
+	}
+
+	// What percentage of color from texture will show as a factor of ambient color
+	color = texture(texture_sampler, texture_coordinates) * (ambient_color + diffuse_color + specular_color);
 }

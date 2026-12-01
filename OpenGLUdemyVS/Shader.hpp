@@ -29,6 +29,16 @@ public:
 	GLuint get_projection_location() { return m_uniform_projection_id; }
 	GLuint get_model_location() { return m_uniform_model_id; }
 	GLuint get_view_location() { return m_uniform_view_id; }
+	GLuint get_eye_position_location() { return m_uniform_eye_position_id; }
+
+	GLuint get_ambient_intensity_location() { return m_uniform_ambient_intensity_id; }
+	GLuint get_ambient_color_location() { return m_uniform_ambient_color_id; }
+
+	GLuint get_diffuse_intensity_location() { return m_uniform_diffuse_intensity_id; }
+	GLuint get_direction_location() { return m_uniform_direction_id; }
+
+	GLuint get_specular_intensity_location() { return m_uniform_specular_intensity_id; }
+	GLuint get_shininess_location() { return m_uniform_shininess; }
 
 private:
 
@@ -44,6 +54,16 @@ private:
 	GLuint m_uniform_projection_id = 0;
 	GLuint m_uniform_model_id = 0;
 	GLuint m_uniform_view_id = 0;
+	GLuint m_uniform_eye_position_id = 0;
+
+	GLuint m_uniform_ambient_intensity_id = 0;
+	GLuint m_uniform_ambient_color_id = 0;
+
+	GLuint m_uniform_diffuse_intensity_id = 0;
+	GLuint m_uniform_direction_id = 0;
+
+	GLuint m_uniform_specular_intensity_id = 0;
+	GLuint m_uniform_shininess = 0;
 
 	bool compile_shader(const char* vertex_code, const char* fragment_code);
 	bool add_shader(GLuint program, const char* shader_code, GLenum shader_type);

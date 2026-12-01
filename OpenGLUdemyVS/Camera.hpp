@@ -23,6 +23,8 @@ public:
 	void key_control(const bool* keys, GLfloat delta_time);
 	void mouse_control(GLfloat x_change, GLfloat y_change);
 
+	glm::vec3 get_position() { return m_position; }
+
 	glm::mat4 calculate_view_matrix();
 
 private:

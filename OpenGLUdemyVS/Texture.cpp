@@ -39,6 +39,8 @@ bool Texture::load_texture()
 	glBindTexture(GL_TEXTURE_2D, 0);
 
 	stbi_image_free(texture_data);
+
+	return true;
 }
 
 void Texture::use_texture()

@@ -4,6 +4,8 @@
 #include "Window.hpp"
 #include "Camera.hpp"
 #include "Texture.hpp"
+#include "Light.hpp"
+#include "Material.hpp"
 
 #include <GL/glew.h>
 
@@ -28,8 +30,8 @@ namespace
 
     constexpr const char* WINDOW_NAME = "My Window!";
 
-    constexpr GLint SCREEN_WIDTH_PX = 800;
-    constexpr GLint SCREEN_HEIGHT_PX = 600;
+    constexpr GLint SCREEN_WIDTH_PX = 1366;
+    constexpr GLint SCREEN_HEIGHT_PX = 768;
 
     constexpr float TO_RADIANS = (float)std::numbers::pi / 180.0f;
 
@@ -44,8 +46,76 @@ namespace
     Texture brick_texture {"Textures/brick.png"};
     Texture dirt_texture {"Textures/dirt.png"};
 
+    Material shiny_material;
+    Material dull_material;
+
+    Light main_light;
+
     GLdouble delta_time = 0.0f;
     GLdouble last_time = 0.0f;
+}
+
+void calculate_average_normals(
+   unsigned int* indices,
+   unsigned int num_indices,
+   GLfloat* vertices,
+   unsigned int num_vertices,
+   unsigned int vertex_length,
+   unsigned int normal_offset
+)
+{
+   for (auto i = 0; i < num_indices; i += 3) // Handling x,y,z in one go, skip to next
+   {
+      unsigned int in0 = indices[i] * vertex_length;
+      unsigned int in1 = indices[i+1] * vertex_length;
+      unsigned int in2 = indices[i+2] * vertex_length;
+
+      glm::vec3 v1{ 
+         vertices[in1] - vertices[in0],
+         vertices[in1 + 1] - vertices[in0 + 1],
+         vertices[in1 + 2] - vertices[in0 + 2]
+      };
+
+      glm::vec3 v2{
+         vertices[in2] - vertices[in0],
+         vertices[in2 + 1] - vertices[in0 + 1],
+         vertices[in2 + 2] - vertices[in0 + 2]
+      };
+
+      glm::vec3 normal = glm::cross(v1, v2);
+      normal = glm::normalize(normal);
+
+      // Reuse to edit normals
+      in0 += normal_offset;
+      in1 += normal_offset;
+      in2 += normal_offset;
+
+      vertices[in0] += normal.x;
+      vertices[in0 + 1] += normal.y;
+      vertices[in0 + 2] += normal.z;
+
+      vertices[in1] += normal.x;
+      vertices[in1 + 1] += normal.y;
+      vertices[in1 + 2] += normal.z;
+
+      vertices[in2] += normal.x;
+      vertices[in2 + 1] += normal.y;
+      vertices[in2 + 2] += normal.z;
+   }
+
+   for (auto j = 0; j < num_vertices / vertex_length; ++j)
+   {
+      unsigned int vertex_normal_offset = j * vertex_length + normal_offset;
+      glm::vec3 vec(
+         vertices[vertex_normal_offset],
+         vertices[vertex_normal_offset + 1],
+         vertices[vertex_normal_offset + 2]
+      );
+      vec = glm::normalize(vec);
+      vertices[vertex_normal_offset] = vec.x;
+      vertices[vertex_normal_offset + 1] = vec.y;
+      vertices[vertex_normal_offset + 2] = vec.z;
+   }
 }
 
 void create_mesh_objects()
@@ -57,20 +127,23 @@ void create_mesh_objects()
         0, 1, 2
     };
 
-    // x, y, z, u, v
+    // x, y, z, u, v, norm.x, norm.y, norm.z
+    // normals start as zeros, calculate as average later (phong interpolation)
     GLfloat vertices[] = {
-        -1.0f, -1.0f, 0.0f,    0.0f, 0.0f,
-        0.0f, -1.0f, 1.0f,     0.5, 0.0f,
-        1.0f, -1.0f, 0.0f,     1.0f, 0.0f,
-        0.0f, 1.0f, 0.0f,      0.5f, 1.0f
+        -1.0f, -1.0f, -0.6f,    0.0f, 0.0f,   0.0f, 0.0f, 0.0f,
+        0.0f, -1.0f, 1.0f,     0.5, 0.0f,    0.0f, 0.0f, 0.0f,
+        1.0f, -1.0f, -0.6f,     1.0f, 0.0f,   0.0f, 0.0f, 0.0f,
+        0.0f, 1.0f, 0.0f,      0.5f, 1.0f,   0.0f, 0.0f, 0.0f
     };
 
+    calculate_average_normals(indices, 12, vertices, 32, 8, 5);
+
     auto mesh_1 = new Mesh("FirstPyramid");
-    mesh_1->create_mesh(vertices, indices, 5*4, 12);
+    mesh_1->create_mesh(vertices, indices, 32, 12);
     mesh_vec.push_back(mesh_1);
 
     auto mesh_2 = new Mesh("StupidPyramid");
-    mesh_2->create_mesh(vertices, indices, 5*4, 12);
+    mesh_2->create_mesh(vertices, indices, 32, 12);
     mesh_vec.push_back(mesh_2);
 }
 
@@ -126,6 +199,16 @@ int main(int argc, void** argv)
     GLuint uniform_projection_id = 0;
     GLuint uniform_model_id = 0;
     GLuint uniform_view_id = 0;
+    GLuint uniform_eye_position_id = 0;
+
+    GLuint uniform_ambient_intensity = 0;
+    GLuint uniform_ambient_color = 0;
+
+    GLuint uniform_diffuse_intensity = 0;
+    GLuint uniform_direction = 0;
+
+    GLuint uniform_specular_intensity = 0;
+    GLuint uniform_shininess = 0;
 
     glm::mat4 projection = glm::perspective(
         45.0f, /* FOV (y-direction) */ 
@@ -137,6 +220,12 @@ int main(int argc, void** argv)
     auto result = brick_texture.load_texture();
     result &= dirt_texture.load_texture();
     assert(result);
+
+    shiny_material = Material(1.0f, 32.0f);
+    dull_material = Material(0.3f, 4.0f);
+
+    main_light = Light(1.0f, 1.0f, 1.0f, 0.2f, 
+                       2.0f, -1.0f, -2.0f, 0.2f);
 
     // Main loop
     while (!window.should_close())
@@ -155,37 +244,58 @@ int main(int argc, void** argv)
         );
 
         // Clear window
-        glClearColor(0.5f, 0.0f, 0.0f, 1.0f);
+        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT /* enable depth buffer */);
 
         {
             auto shader = shader_vec[0];
             auto shader_context = shader->use_shader();
+
             uniform_model_id = shader->get_model_location();
             uniform_projection_id = shader->get_projection_location();
             uniform_view_id = shader->get_view_location();
+            uniform_eye_position_id = shader->get_eye_position_location();
+
+            uniform_ambient_intensity = shader->get_ambient_intensity_location();
+            uniform_ambient_color = shader->get_ambient_color_location();
+
+            uniform_diffuse_intensity = shader->get_diffuse_intensity_location();
+            uniform_direction = shader->get_direction_location();
+
+            uniform_specular_intensity = shader->get_specular_intensity_location();
+            uniform_shininess = shader->get_shininess_location();
+
+            main_light.use_light(
+               uniform_ambient_intensity, 
+               uniform_ambient_color, 
+               uniform_diffuse_intensity, 
+               uniform_direction
+            );
 
             {
                 glm::mat4 model{ 1.0f };
                 model = glm::translate(model, glm::vec3{0.0f, 0.0f, -2.5f});
-                model = glm::scale(model, glm::vec3{ 0.4f, 0.4f, 1.0f });
+                //model = glm::scale(model, glm::vec3{ 0.4f, 0.4f, 1.0f });
 
                 glUniformMatrix4fv(uniform_model_id, 1, GL_FALSE, glm::value_ptr(model));
                 glUniformMatrix4fv(uniform_projection_id, 1, GL_FALSE, glm::value_ptr(projection));
                 glUniformMatrix4fv(uniform_view_id, 1, GL_FALSE, glm::value_ptr(camera.calculate_view_matrix()));
+                glUniform3f(uniform_eye_position_id, camera.get_position().x, camera.get_position().y, camera.get_position().z);
 
                 brick_texture.use_texture();
+                shiny_material.use_material(uniform_specular_intensity, uniform_shininess);
 
                 mesh_vec[0]->render_mesh();
 
                 model = glm::mat4{ 1.0f };
-                model = glm::translate(model, glm::vec3{ 0.0f, 1.0f, -2.5f });
-                model = glm::scale(model, glm::vec3{ 0.4f, 0.4f, 1.0f });
+                model = glm::translate(model, glm::vec3{ 0.0f, 2.5f, -2.5f });
+                //model = glm::scale(model, glm::vec3{ 0.4f, 0.4f, 1.0f });
 
                 glUniformMatrix4fv(uniform_model_id, 1, GL_FALSE, glm::value_ptr(model));
                 // projection not needed to repeat
 
                 dirt_texture.use_texture();
+                dull_material.use_material(uniform_specular_intensity, uniform_shininess);
 
                 mesh_vec[1]->render_mesh();
             }

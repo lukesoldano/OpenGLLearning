@@ -107,6 +107,16 @@ bool Shader::compile_shader(const char* vertex_code, const char* fragment_code)
     m_uniform_model_id = glGetUniformLocation(m_shader_id, "model");
     m_uniform_projection_id = glGetUniformLocation(m_shader_id, "projection");
     m_uniform_view_id = glGetUniformLocation(m_shader_id, "view");
+    m_uniform_eye_position_id = glGetUniformLocation(m_shader_id, "eye_position");
+
+    m_uniform_ambient_intensity_id = glGetUniformLocation(m_shader_id, "directional_light.m_ambient_intensity");
+    m_uniform_ambient_color_id = glGetUniformLocation(m_shader_id, "directional_light.m_color");
+    
+    m_uniform_diffuse_intensity_id = glGetUniformLocation(m_shader_id, "directional_light.m_diffuse_intensity");
+    m_uniform_direction_id = glGetUniformLocation(m_shader_id, "directional_light.m_direction");
+
+    m_uniform_specular_intensity_id = glGetUniformLocation(m_shader_id, "material.m_specular_intensity");
+    m_uniform_shininess = glGetUniformLocation(m_shader_id, "material.m_shininess");
 
     return true;
 }

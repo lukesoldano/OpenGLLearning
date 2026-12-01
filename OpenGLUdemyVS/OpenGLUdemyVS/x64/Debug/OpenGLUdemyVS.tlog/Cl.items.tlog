@@ -1,5 +1,8 @@
-G:\OpenGLUdemy\OpenGLUdemyVS\Camera.cpp;G:\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\Camera.obj
-G:\OpenGLUdemy\OpenGLUdemyVS\main.cpp;G:\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\main.obj
-G:\OpenGLUdemy\OpenGLUdemyVS\Mesh.cpp;G:\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\Mesh.obj
-G:\OpenGLUdemy\OpenGLUdemyVS\Shader.cpp;G:\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\Shader.obj
-G:\OpenGLUdemy\OpenGLUdemyVS\Window.cpp;G:\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\Window.obj
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Camera.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\Camera.obj
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Light.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\Light.obj
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\main.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\main.obj
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Material.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\Material.obj
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Mesh.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\Mesh.obj
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Shader.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\Shader.obj
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Texture.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\Texture.obj
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Window.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\Window.obj

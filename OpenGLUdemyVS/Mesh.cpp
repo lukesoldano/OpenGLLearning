@@ -33,7 +33,7 @@ void Mesh::create_mesh(GLfloat* vertices, unsigned int* indices, size_t num_vert
             3 /* # values at a time - x,y,z */, 
             GL_FLOAT, 
             GL_FALSE, 
-            sizeof(vertices[0]) * 5 /* Packing 3 coordinates + u,v */, 
+            sizeof(vertices[0]) * 8 /* Packing 3 coordinates + u,v */, 
             0 /* offset */
         );
         glEnableVertexAttribArray(0 /* Value going to location 0 in shader */);
@@ -44,10 +44,21 @@ void Mesh::create_mesh(GLfloat* vertices, unsigned int* indices, size_t num_vert
             2, 
             GL_FLOAT, 
             GL_FALSE, 
-            sizeof(vertices[0]) * 5, 
+            sizeof(vertices[0]) * 8, 
             (void*)(sizeof(vertices[0]) * 3)
         );
         glEnableVertexAttribArray(1);
+
+        // normal data
+        glVertexAttribPointer(
+           2,
+           3,
+           GL_FLOAT,
+           GL_FALSE,
+           sizeof(vertices[0]) * 8,
+           (void*)(sizeof(vertices[0]) * 5)
+        );
+        glEnableVertexAttribArray(2);
 
         glBindBuffer(GL_ARRAY_BUFFER, 0);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);

@@ -1,0 +1,64 @@
+* Phong Lighting Model = 3 Parts
+	* Ambient lighting: Light that is always present
+	* Diffuse lighting: Light determined by direction of light sources, faded further from source
+	* Specular lighting: Light reflected perfectly from source to viewer's eye (think prominent shiny object)
+* Ambient lighting
+	* Simulates light bouncing off other objects, a shadow still has lighting under the shadow
+	* Always present, light as if its coming from all directions
+		* Such as if you shine a light in a room but not directly on a side, there will still be some lighting on that side as the room has light bounce
+	* Global illumination simulates this (advanced)
+	* Ambient lighting factor = lightColor * ambientStrength
+		* How much of a fragment's color this light's ambient shows
+		* fragColor = objectcolor * ambient lighting factor
+		* Ambient = 1 (full power = fully lit), 0 (no power = black)
+* Diffuse Lighting
+	* Simulates the drop-off of lighting as angle of lighting becomes more shallow
+	* Side facing directly at a light is brightly lit, side facing at angle is more dim
+	* Use angle connecting light source to fragment 
+		* Normal to light source angle = angle of diffuse factor
+			* Smaller theta = more light, larger = more dim
+	* To determine diffuse factor V1 * V2 = |V1| x |V2| x cos(theta)
+		* If both normalized |V1|, |V2| = 1
+			* So: V1 * V2 = cos(theta)  
+			* Obviously cos(0) = 1, so direct lighting = max factor \
+			* cos(45) = 0.71 diffuse factor, so not 1 to 1, otherwise we'd expect 0.5
+		* If factor is negative, light is behind the surface, so default to 0
+		* fragColor = objectColor * (ambient + diffuse)
+	* Normals 
+		* Can define them for each face, good for flat shading, but unrealistic for smooth shading
+		* Also doesn't work for indexed draws as we reuse vertices and thus can't define all normals for a vertex
+* Phong Shading (not Phong Lighting)
+	* Alternative to prior Normals idea (flat shading)
+	* Each vertex has an average of the normals of all the surfaces it is part of
+	* Interpolate between these averages in shader to create a smooth effect
+	* Better for complex models, but not so good on simple models with sharp edges (unless you do some fancy stuff)
+	* Smoothness is an illusion created by interpolating and effectively faking surface normals to look curved
+	* Non-uniform scales will obviously skew normals
+		* Counter by creating a normal matrix from model matrix
+			* Transform normals with (Model^-1)^T
+				* lighthouse3d.com/tutorials/glsl-tutorial/the-normal-matrix
+* Specular Lighting
+	* Relies on the position of the viewer
+	* It is the direction of the reflection of the light source hitting the viewer's eye
+	* Moving around affects the reflection
+	* Need
+		* Light vector, vector from light source to surface
+		* Normal vector, normal of the fragment
+		* Reflection vector, Light vector reflected around normal
+		* View vector, vector from viewer to fragment
+	* Smaller angle from viewer to light reflection = more light, greater angle is less
+	* View vector is just the difference between fragment normal and viewer position
+	* Reflection vector can be obtained with built-in GLSL function (reflect(incident, normal)
+		* incident: Vector to reflect
+		* normal: Normal vector to reflect around
+		* Similarly use normalized vectors for simple math like before
+	* Shininess
+		* One last step to alter specular factor is the shininess
+		* Creates a more accurate reflection
+		* specularFactor = (view * reflection) ^ shininess
+	* fragColor = objectcolor * (ambient + diffuse + specular)
+* Light Sources
+	* Directional light: no poistion or source, all light coming from parallel rays at infinite distance (the sun)
+	* Point light: Light with a position that shines in all directions (light bulb)
+	* Spot light: Similar to point light, but only emits a certain range at a certain angle  (flashlight)
+	* Area light: Emits light from an area (like a drop ceiling light panel)
