@@ -9,6 +9,7 @@
 #include "PointLight.hpp"
 #include "SpotLight.hpp"
 #include "Material.hpp"
+#include "Model.hpp"
 
 #include <GL/glew.h>
 
@@ -52,6 +53,9 @@ namespace
 
     Material shiny_material;
     Material dull_material;
+
+    Model x_wing_model;
+    Model blackhawk_model;
 
     DirectionalLight main_light;
     PointLight point_lights[MAX_POINT_LIGHT_COUNT];
@@ -241,9 +245,12 @@ int main(int argc, void** argv)
     shiny_material = Material(4.0f, 156.0f);
     dull_material = Material(0.3f, 4.0f);
 
-    main_light = DirectionalLight(1.0f, 1.0f, 1.0f, 0.1f, 0.1f, 0.0f, 0.0f, -1.0f);
+    x_wing_model.load_model("Models/x-wing.obj");
+    blackhawk_model.load_model("Models/uh60.obj");
 
-    unsigned int point_light_count = 0;
+    main_light = DirectionalLight(1.0f, 1.0f, 1.0f, 0.3f, 0.6f, 0.0f, 0.0f, -1.0f);
+
+    unsigned int point_light_count = 2;
     point_lights[0] = PointLight(
        0.0f, 0.0f, 1.0f /* color*/, 
        0.0f, 0.1f /* intensities */, 0.0f, 0.0f, 0.0f, 0.3f, 0.2f, 0.1f
@@ -330,6 +337,8 @@ int main(int argc, void** argv)
 
                 mesh_vec[0]->render_mesh();
 
+                ////////////////////////////////////////////////////////////////////
+
                 model = glm::mat4{ 1.0f };
                 model = glm::translate(model, glm::vec3{ 0.0f, 2.5f, -2.5f });
                 //model = glm::scale(model, glm::vec3{ 0.4f, 0.4f, 1.0f });
@@ -342,6 +351,8 @@ int main(int argc, void** argv)
 
                 mesh_vec[1]->render_mesh();
 
+                ////////////////////////////////////////////////////////////////////
+
                 model = glm::mat4{ 1.0f };
                 model = glm::translate(model, glm::vec3{ 0.0f, -2.0f, 0.0f });
                 //model = glm::scale(model, glm::vec3{ 0.4f, 0.4f, 1.0f });
@@ -353,6 +364,35 @@ int main(int argc, void** argv)
                 shiny_material.use_material(uniform_specular_intensity, uniform_shininess);
 
                 mesh_vec[2]->render_mesh();
+
+                ////////////////////////////////////////////////////////////////////
+
+                model = glm::mat4{ 1.0f };
+                model = glm::translate(model, glm::vec3{ -12.0f, 0.0f, 18.0f });
+                model = glm::scale(model, glm::vec3{ 0.01f, 0.01f, 0.01f });
+
+                glUniformMatrix4fv(uniform_model_id, 1, GL_FALSE, glm::value_ptr(model));
+                // projection not needed to repeat
+
+                shiny_material.use_material(uniform_specular_intensity, uniform_shininess);
+
+                x_wing_model.render_model();
+
+                ////////////////////////////////////////////////////////////////////
+
+                model = glm::mat4{ 1.0f };
+                model = glm::translate(model, glm::vec3{ -3.0f, 2.0f, 0.0f });
+                model = glm::scale(model, glm::vec3{ 0.4f, 0.4f, 0.4f });
+                model = glm::rotate(model, -90.0f * TO_RADIANS, glm::vec3(1.0f, 0, 0));
+
+                glUniformMatrix4fv(uniform_model_id, 1, GL_FALSE, glm::value_ptr(model));
+                // projection not needed to repeat
+
+                shiny_material.use_material(uniform_specular_intensity, uniform_shininess);
+
+                blackhawk_model.render_model();
+
+                ////////////////////////////////////////////////////////////////////
             }
         }
 

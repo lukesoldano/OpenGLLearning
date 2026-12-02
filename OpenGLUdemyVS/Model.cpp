@@ -78,13 +78,76 @@ void Model::load_mesh(aiMesh* mesh, const aiScene* scene)
 
 void Model::load_materials(const aiScene* scene)
 {
+   m_textures.resize(scene->mNumMaterials);
 
+   for (auto i = 0; i < scene->mNumMaterials; ++i)
+   {
+      auto* material = scene->mMaterials[i];
+
+      m_textures[i] = nullptr;
+
+      if (material != nullptr && material->GetTextureCount(aiTextureType_DIFFUSE)) // Way material colored if light hitting it (diffuse)
+      {
+         aiString path;
+         if (material->GetTexture(aiTextureType_DIFFUSE, 0, &path) == AI_SUCCESS)
+         {
+            size_t idx = std::string(path.data).rfind("\\");
+            std::string file_name = std::string(path.data).substr(idx + 1);
+
+            std::string texture_path = std::string("Textures/") + file_name;
+
+            m_textures[i] = new Texture(texture_path.c_str());
+
+            if (!m_textures[i]->load_texture()) // we will use textures without alpha channels
+            {
+               std::cout << "Model::load_materials texture: " << texture_path << " - failed to load with error" << std::endl;
+               delete m_textures[i];
+               m_textures[i] = nullptr;
+            }
+         }
+      }
+
+      if (!m_textures[i])
+      {
+         m_textures[i] = new Texture("Textures/plain.png");
+         m_textures[i]->load_texture_with_alpha();
+      }
+   }
 }
 
 void Model::render_model()
 {
+   for (auto i = 0; i < m_meshes.size(); ++i)
+   {
+      size_t material_index = m_mesh_to_texture[i];
+
+      if (material_index < m_textures.size() && m_textures[material_index] != nullptr)
+      {
+         m_textures[material_index]->use_texture();
+      }
+
+      m_meshes[i]->render_mesh();
+   }
 }
 
+// Dirty, should use smart ptrs, our system is dumb
 void Model::clear_model()
 {
+   for (auto i = 0; i < m_meshes.size(); ++i)
+   {
+      if (m_meshes[i])
+         delete m_meshes[i];
+   }
+
+   m_meshes.clear();
+
+   for (auto j = 0; j < m_textures.size(); ++j)
+   {
+      if (m_textures[j])
+         delete m_textures[j];
+   }
+
+   m_textures.clear();
+
+   m_mesh_to_texture.clear();
 }
