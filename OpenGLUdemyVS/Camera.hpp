@@ -24,6 +24,7 @@ public:
 	void mouse_control(GLfloat x_change, GLfloat y_change);
 
 	glm::vec3 get_position() { return m_position; }
+	glm::vec3 get_direction() { return glm::normalize(m_front); }
 
 	glm::mat4 calculate_view_matrix();
 

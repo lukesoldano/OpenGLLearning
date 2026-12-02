@@ -12,9 +12,6 @@ public:
       GLfloat green, 
       GLfloat blue, 
       GLfloat ambient_intensity,
-      GLfloat x_direction,
-      GLfloat y_direction,
-      GLfloat z_direction,
       GLfloat diffuse_intensity
    );
 
@@ -24,14 +21,9 @@ public:
    Light& operator=(const Light&) = default;
    virtual ~Light() = default;
 
-   void use_light(
-      GLuint ambient_intensity_location, 
-      GLuint ambient_color_location,
-      GLuint diffuse_intensity_location,
-      GLuint direction_location
-   );
+   // removed use_light here, this is crap design, sticking to lecture, but this is just a data struct now
 
-private:
+protected:
 
    // ambient lighting
    glm::vec3 m_color = { 1.0f, 1.0f, 1.0f }; // how much of the color should be shown (all)
@@ -39,7 +31,6 @@ private:
 
    // diffuse lighting
    // no position required (directional light), -1 selected so at least one non-zero value
-   glm::vec3 m_direction = { 0.0f, -1.0f, 0.0f };
    GLfloat m_diffuse_intensity = 0.0f;
 };
 

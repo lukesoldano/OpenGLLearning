@@ -11,6 +11,8 @@ public:
 	~Texture();
 
 	bool load_texture();
+	bool load_texture_with_alpha();
+
 	void use_texture();
 	void free_texture();
 

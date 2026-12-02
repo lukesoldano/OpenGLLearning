@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <iostream>
 #include <fstream>
+#include <vector>
 
 namespace
 {
@@ -49,6 +50,61 @@ void Shader::clear_shader()
     m_uniform_projection_id = 0;
     m_uniform_model_id = 0;
     m_uniform_view_id = 0;
+}
+
+void Shader::set_directional_light(DirectionalLight* light)
+{
+   light->use_light(
+      m_uniform_directional_light.m_uniform_ambient_intensity_id,
+      m_uniform_directional_light.m_uniform_color_id,
+      m_uniform_directional_light.m_uniform_diffuse_intensity_id,
+      m_uniform_directional_light.m_uniform_direction_id
+   );
+}
+
+
+void Shader::set_point_lights(PointLight* lights, size_t light_count)
+{
+   if (light_count > MAX_POINT_LIGHT_COUNT)
+      light_count = MAX_POINT_LIGHT_COUNT;
+
+   glUniform1i(m_uniform_point_light_count_id, light_count);
+
+   for (auto i = 0; i < light_count; ++i)
+   {
+      lights[i].use_light(
+         m_uniform_point_lights[i].m_uniform_ambient_intensity_id,
+         m_uniform_point_lights[i].m_uniform_color_id,
+         m_uniform_point_lights[i].m_uniform_diffuse_intensity_id,
+         m_uniform_point_lights[i].m_uniform_position_id,
+         m_uniform_point_lights[i].m_uniform_constant_id,
+         m_uniform_point_lights[i].m_uniform_linear_id,
+         m_uniform_point_lights[i].m_uniform_exponent_id
+      );
+   }
+}
+
+void Shader::set_spot_lights(SpotLight* lights, size_t light_count)
+{
+   if (light_count > MAX_SPOT_LIGHT_COUNT)
+      light_count = MAX_SPOT_LIGHT_COUNT;
+
+   glUniform1i(m_uniform_spot_light_count_id, light_count);
+
+   for (auto i = 0; i < light_count; ++i)
+   {
+      lights[i].use_light(
+         m_uniform_spot_lights[i].m_uniform_ambient_intensity_id,
+         m_uniform_spot_lights[i].m_uniform_color_id,
+         m_uniform_spot_lights[i].m_uniform_diffuse_intensity_id,
+         m_uniform_spot_lights[i].m_uniform_position_id,
+         m_uniform_spot_lights[i].m_uniform_direction_id,
+         m_uniform_spot_lights[i].m_uniform_constant_id,
+         m_uniform_spot_lights[i].m_uniform_linear_id,
+         m_uniform_spot_lights[i].m_uniform_exponent_id,
+         m_uniform_spot_lights[i].m_uniform_edge_id
+      );
+   }
 }
 
 bool Shader::create_from_files(const char* vertex_shader_path, const char* fragment_shader_path)
@@ -109,14 +165,75 @@ bool Shader::compile_shader(const char* vertex_code, const char* fragment_code)
     m_uniform_view_id = glGetUniformLocation(m_shader_id, "view");
     m_uniform_eye_position_id = glGetUniformLocation(m_shader_id, "eye_position");
 
-    m_uniform_ambient_intensity_id = glGetUniformLocation(m_shader_id, "directional_light.m_ambient_intensity");
-    m_uniform_ambient_color_id = glGetUniformLocation(m_shader_id, "directional_light.m_color");
-    
-    m_uniform_diffuse_intensity_id = glGetUniformLocation(m_shader_id, "directional_light.m_diffuse_intensity");
-    m_uniform_direction_id = glGetUniformLocation(m_shader_id, "directional_light.m_direction");
+    m_uniform_directional_light.m_uniform_color_id = glGetUniformLocation(m_shader_id, "directional_light.m_base.m_color");
+    m_uniform_directional_light.m_uniform_ambient_intensity_id = glGetUniformLocation(m_shader_id, "directional_light.m_base.m_ambient_intensity");
+    m_uniform_directional_light.m_uniform_diffuse_intensity_id = glGetUniformLocation(m_shader_id, "directional_light.m_base.m_diffuse_intensity");
+    m_uniform_directional_light.m_uniform_direction_id = glGetUniformLocation(m_shader_id, "directional_light.m_direction");
+
+    m_uniform_point_light_count_id = glGetUniformLocation(m_shader_id, "point_light_count");
+
+    for (auto i = 0; i < MAX_POINT_LIGHT_COUNT; ++i)
+    {
+       char location_buffer[255 /* random value, should be okay */] = { '\0' };
+
+       snprintf(location_buffer, sizeof(location_buffer), "point_lights[%d].m_base.m_color", i);
+       m_uniform_point_lights[i].m_uniform_color_id = glGetUniformLocation(m_shader_id, location_buffer);
+
+       snprintf(location_buffer, sizeof(location_buffer), "point_lights[%d].m_base.m_ambient_intensity", i);
+       m_uniform_point_lights[i].m_uniform_ambient_intensity_id = glGetUniformLocation(m_shader_id, location_buffer);
+
+       snprintf(location_buffer, sizeof(location_buffer), "point_lights[%d].m_base.m_diffuse_intensity", i);
+       m_uniform_point_lights[i].m_uniform_diffuse_intensity_id = glGetUniformLocation(m_shader_id, location_buffer);
+
+       snprintf(location_buffer, sizeof(location_buffer), "point_lights[%d].m_position", i);
+       m_uniform_point_lights[i].m_uniform_position_id = glGetUniformLocation(m_shader_id, location_buffer);
+
+       snprintf(location_buffer, sizeof(location_buffer), "point_lights[%d].m_constant", i);
+       m_uniform_point_lights[i].m_uniform_constant_id = glGetUniformLocation(m_shader_id, location_buffer);
+
+       snprintf(location_buffer, sizeof(location_buffer), "point_lights[%d].m_linear", i);
+       m_uniform_point_lights[i].m_uniform_linear_id = glGetUniformLocation(m_shader_id, location_buffer);
+
+       snprintf(location_buffer, sizeof(location_buffer), "point_lights[%d].m_exponent", i);
+       m_uniform_point_lights[i].m_uniform_exponent_id = glGetUniformLocation(m_shader_id, location_buffer);
+    }
+
+    m_uniform_spot_light_count_id = glGetUniformLocation(m_shader_id, "spot_light_count");
+
+    for (auto i = 0; i < MAX_SPOT_LIGHT_COUNT; ++i)
+    {
+       char location_buffer[255 /* random value, should be okay */] = { '\0' };
+
+       snprintf(location_buffer, sizeof(location_buffer), "spot_lights[%d].m_base.m_base.m_color", i);
+       m_uniform_spot_lights[i].m_uniform_color_id = glGetUniformLocation(m_shader_id, location_buffer);
+
+       snprintf(location_buffer, sizeof(location_buffer), "spot_lights[%d].m_base.m_base.m_ambient_intensity", i);
+       m_uniform_spot_lights[i].m_uniform_ambient_intensity_id = glGetUniformLocation(m_shader_id, location_buffer);
+
+       snprintf(location_buffer, sizeof(location_buffer), "spot_lights[%d].m_base.m_base.m_diffuse_intensity", i);
+       m_uniform_spot_lights[i].m_uniform_diffuse_intensity_id = glGetUniformLocation(m_shader_id, location_buffer);
+
+       snprintf(location_buffer, sizeof(location_buffer), "spot_lights[%d].m_base.m_position", i);
+       m_uniform_spot_lights[i].m_uniform_position_id = glGetUniformLocation(m_shader_id, location_buffer);
+
+       snprintf(location_buffer, sizeof(location_buffer), "spot_lights[%d].m_base.m_constant", i);
+       m_uniform_spot_lights[i].m_uniform_constant_id = glGetUniformLocation(m_shader_id, location_buffer);
+
+       snprintf(location_buffer, sizeof(location_buffer), "spot_lights[%d].m_base.m_linear", i);
+       m_uniform_spot_lights[i].m_uniform_linear_id = glGetUniformLocation(m_shader_id, location_buffer);
+
+       snprintf(location_buffer, sizeof(location_buffer), "spot_lights[%d].m_base.m_exponent", i);
+       m_uniform_spot_lights[i].m_uniform_exponent_id = glGetUniformLocation(m_shader_id, location_buffer);
+
+       snprintf(location_buffer, sizeof(location_buffer), "spot_lights[%d].m_direction", i);
+       m_uniform_spot_lights[i].m_uniform_direction_id = glGetUniformLocation(m_shader_id, location_buffer);;
+
+       snprintf(location_buffer, sizeof(location_buffer), "spot_lights[%d].m_edge", i);
+       m_uniform_spot_lights[i].m_uniform_edge_id = glGetUniformLocation(m_shader_id, location_buffer);
+    }
 
     m_uniform_specular_intensity_id = glGetUniformLocation(m_shader_id, "material.m_specular_intensity");
-    m_uniform_shininess = glGetUniformLocation(m_shader_id, "material.m_shininess");
+    m_uniform_shininess_id = glGetUniformLocation(m_shader_id, "material.m_shininess");
 
     return true;
 }
@@ -142,6 +259,14 @@ bool Shader::add_shader(GLuint program, const char* shader_code, GLenum shader_t
     {
         glGetProgramInfoLog(shader, sizeof(err_log), NULL, err_log);
         std::cout << "Error compiling shaders: " << shader_type << " - " << err_log << std::endl;
+
+        GLint log_length = 0;
+        glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &log_length);
+
+        std::vector<GLchar> info_log(log_length);
+        glGetShaderInfoLog(shader, log_length, &log_length, info_log.data());
+        std::cerr << info_log.data() << std::endl;
+
         return false;
     }
 

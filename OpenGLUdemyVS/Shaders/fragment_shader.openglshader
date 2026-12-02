@@ -12,12 +12,36 @@ in vec3 fragment_position;
 
 out vec4 color;
 
+const int MAX_POINT_LIGHT_COUNT = 3;
+const int MAX_SPOT_LIGHT_COUNT = 3;
+
+struct Light
+{
+    vec3 m_color;
+    float m_ambient_intensity;
+    float m_diffuse_intensity;
+};
+
 struct DirectionalLight 
 {
-	vec3 m_color;
-	float m_ambient_intensity;
+    Light m_base;
 	vec3 m_direction;
-	float m_diffuse_intensity;
+};
+
+struct PointLight
+{
+    Light m_base;
+    vec3 m_position;
+    float m_constant;
+    float m_linear;
+    float m_exponent;
+};
+
+struct SpotLight
+{
+    PointLight m_base;
+    vec3 m_direction;
+    float m_edge;
 };
 
 struct Material
@@ -26,37 +50,114 @@ struct Material
 	float m_shininess;
 };
 
-uniform sampler2D texture_sampler;
+uniform int point_light_count;
+uniform int spot_light_count;
+
 uniform DirectionalLight directional_light;
+uniform PointLight point_lights[MAX_POINT_LIGHT_COUNT];
+uniform SpotLight spot_lights[MAX_SPOT_LIGHT_COUNT];
+
+uniform sampler2D texture_sampler;
 uniform Material material;
 uniform vec3 eye_position;
 
-void main()
+vec4 calculate_light_by_direction(Light light, vec3 direction)
 {
 	// Directional light color and intensity
-	vec4 ambient_color = vec4(directional_light.m_color, 1.0f) * directional_light.m_ambient_intensity;
+    vec4 ambient_color = vec4(light.m_color, 1.0f) * light.m_ambient_intensity;
 	
 	// Angle of the light hitting the surface
 	// A.B = |A||B|*cos(angle) = cos(angle) [when normalized]
 	// Must be zero if below zero
-	float diffuse_factor = max(dot(normalize(normal), normalize(directional_light.m_direction)), 0.0f);
-	vec4 diffuse_color = vec4(directional_light.m_color, 1.0f) * directional_light.m_diffuse_intensity * diffuse_factor;
+    float diffuse_factor = max(dot(normalize(normal), normalize(direction)), 0.0f);
+    vec4 diffuse_color = vec4(light.m_color, 1.0f) * light.m_diffuse_intensity * diffuse_factor;
 
 	// If no diffuse lighting, definitely no specular lighting
-	vec4 specular_color = vec4(0, 0, 0, 0);
-	if (diffuse_factor > 0.0f)
-	{
-		vec3 fragment_to_eye = normalize(eye_position - fragment_position);
-		vec3 reflected_vertex = normalize(reflect(directional_light.m_direction, normalize(normal)));
+    vec4 specular_color = vec4(0, 0, 0, 0);
+    if (diffuse_factor > 0.0f)
+    {
+        vec3 fragment_to_eye = normalize(eye_position - fragment_position);
+        vec3 reflected_vertex = normalize(reflect(direction, normalize(normal)));
 		
-		float specular_factor = dot(fragment_to_eye, reflected_vertex);
-		if (specular_factor > 0.0f)
-		{
-			specular_factor = pow(specular_factor, material.m_shininess);
-			specular_color = vec4(directional_light.m_color * material.m_specular_intensity * specular_factor, 1.0f);
-		}
-	}
+        float specular_factor = dot(fragment_to_eye, reflected_vertex);
+        if (specular_factor > 0.0f)
+        {
+            specular_factor = pow(specular_factor, material.m_shininess);
+            specular_color = vec4(light.m_color * material.m_specular_intensity * specular_factor, 1.0f);
+        }
+    }
+    
+    return (ambient_color + diffuse_color + specular_color);
+}
+
+vec4 calculate_directional_light()
+{
+    return calculate_light_by_direction(directional_light.m_base, directional_light.m_direction);
+}
+
+vec4 calculate_point_light(PointLight light)
+{
+    vec3 direction = fragment_position - light.m_position;
+        
+        // Before normalizing, get distance as it's needed for quadratic attenuation
+    float distance = length(direction);
+    direction = normalize(direction);
+        
+    vec4 light_color = calculate_light_by_direction(light.m_base, direction);
+        
+        // ax^2 + bx + c
+    float attenuation = light.m_exponent * distance * distance + light.m_linear * distance + light.m_constant;
+    
+    return (light_color / attenuation);
+}
+
+vec4 calculate_spot_light(SpotLight light)
+{
+    vec3 ray_direction = normalize(fragment_position - light.m_base.m_position);
+    float spot_light_factor = dot(ray_direction, light.m_direction);
+    
+    // Are we within cone of influence of spot light, if so we can calc as if point light
+    if (spot_light_factor > light.m_edge)
+    {
+        vec4 light_color = calculate_point_light(light.m_base);
+        
+        // Makes edge of light less sharp, must scale edge for higher angle values that would make
+        // our scale not a proper 0 - 1 factor
+        return light_color * (1.0f - (1.0f - spot_light_factor) * (1.0f / (1.0f - light.m_edge)));
+    }
+    
+    // Out of cone, apply no lighting
+    return vec4(0, 0, 0, 0);
+}
+
+vec4 calculate_point_lights()
+{
+    vec4 total_color = vec4(0, 0, 0, 0);
+    for (int i = 0; i < point_light_count; ++i)
+    {
+        total_color += calculate_point_light(point_lights[i]);
+    }
+
+    return total_color;
+}
+
+vec4 calculate_spot_lights()
+{
+    vec4 total_color = vec4(0, 0, 0, 0);
+    for (int i = 0; i < spot_light_count; ++i)
+    {
+        total_color += calculate_spot_light(spot_lights[i]);
+    }
+
+    return total_color;
+}
+
+void main()
+{
+    vec4 final_color = calculate_directional_light();
+    final_color += calculate_point_lights();
+    final_color += calculate_spot_lights();
 
 	// What percentage of color from texture will show as a factor of ambient color
-	color = texture(texture_sampler, texture_coordinates) * (ambient_color + diffuse_color + specular_color);
+    color = texture(texture_sampler, texture_coordinates) * final_color;
 }

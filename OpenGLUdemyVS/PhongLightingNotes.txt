@@ -36,7 +36,7 @@
 	* Non-uniform scales will obviously skew normals
 		* Counter by creating a normal matrix from model matrix
 			* Transform normals with (Model^-1)^T
-				* lighthouse3d.com/tutorials/glsl-tutorial/the-normal-matrix
+				* https://lighthouse3d.com/tutorials/glsl-tutorial/the-normal-matrix
 * Specular Lighting
 	* Relies on the position of the viewer
 	* It is the direction of the reflection of the light source hitting the viewer's eye
@@ -62,3 +62,38 @@
 	* Point light: Light with a position that shines in all directions (light bulb)
 	* Spot light: Similar to point light, but only emits a certain range at a certain angle  (flashlight)
 	* Area light: Emits light from an area (like a drop ceiling light panel)
+* Point Lights
+	* Light with position that emits in all directions (light bulb)
+	* Need to determine direction vector manually, get difference between light position and fragment position
+		* Once we have that, we can use same logic as directional light
+	* Attenuation
+		* Point lights aren't infinitely far away like directional lights
+		* Could possibly use linear drop off, simple, but not realistic
+		* Light drop is quick, but further you are away, slower it decreases
+		* Can simulate with quadratic function 1/(ax^2 + bx + c) assuming positive values
+			* Where x is the distance between light source and fragment
+			* attenuation factor = 1.0 / (quadratic * distance^2 + linear * distance + constant)
+				* Distance is distance, quadratic/linear user-defined, constant usually 1.0 to ensure >= 1.0
+				* https://wiki.ogre3d.org/tiki-index.php?page=-point+light+attenuation
+* Spot Lights
+	* Work the same as point lights in theory
+	* They uniquely have a direction and cutoff angle
+		* Cutoff angle is the angles describing the edges of the light, from the direction vector
+			* Cone of light
+			* Need to determine if a point is within the cone of emission, within range of cutoff angle
+	* angleToFragment = lightVector * lightDirection
+	* lightVector = the vector from light to fragment
+	* lightDirection = direction spot light is facing
+	* angleToFragment = value between 0 and 1 representing angle between the two
+	* cos(cutOffAngle)
+		* Larger value = smaller angle
+		* Smaller value = large angle
+	* If angle to fragment is larger than cos(cutOffAngle) then it is within the spot (apply light), otherwise don't
+	* Soft Edges
+		* Current approach has sharp cut-off at edges, not super realistic (maybe cool in retro)
+		* How do we soften edges?
+			* Reuse dot product, if we are near cutoff angle start fading light, but this is limiting due to minimum dot product of smaller angles being close to 1.0
+			* What we should do is scale the value regardless of possible range, so from 0.0 to 1.0
+			* spotLightFade = 1 - (1 - angleToFragment)/(1 - cutoffAngle)
+			* color = spotLightColor * spotLightFade
+

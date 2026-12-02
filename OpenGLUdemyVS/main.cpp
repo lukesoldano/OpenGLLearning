@@ -1,10 +1,13 @@
 
+#include "Defines.hpp"
 #include "Mesh.hpp"
 #include "Shader.hpp"
 #include "Window.hpp"
 #include "Camera.hpp"
 #include "Texture.hpp"
-#include "Light.hpp"
+#include "DirectionalLight.hpp"
+#include "PointLight.hpp"
+#include "SpotLight.hpp"
 #include "Material.hpp"
 
 #include <GL/glew.h>
@@ -45,11 +48,14 @@ namespace
 
     Texture brick_texture {"Textures/brick.png"};
     Texture dirt_texture {"Textures/dirt.png"};
+    Texture plain_texture{ "Textures/plain.png" };
 
     Material shiny_material;
     Material dull_material;
 
-    Light main_light;
+    DirectionalLight main_light;
+    PointLight point_lights[MAX_POINT_LIGHT_COUNT];
+    SpotLight spot_lights[MAX_SPOT_LIGHT_COUNT];
 
     GLdouble delta_time = 0.0f;
     GLdouble last_time = 0.0f;
@@ -127,6 +133,11 @@ void create_mesh_objects()
         0, 1, 2
     };
 
+    unsigned int floor_indices[] = {
+        0, 2, 1,
+        1, 2, 3
+    };
+
     // x, y, z, u, v, norm.x, norm.y, norm.z
     // normals start as zeros, calculate as average later (phong interpolation)
     GLfloat vertices[] = {
@@ -134,6 +145,13 @@ void create_mesh_objects()
         0.0f, -1.0f, 1.0f,     0.5, 0.0f,    0.0f, 0.0f, 0.0f,
         1.0f, -1.0f, -0.6f,     1.0f, 0.0f,   0.0f, 0.0f, 0.0f,
         0.0f, 1.0f, 0.0f,      0.5f, 1.0f,   0.0f, 0.0f, 0.0f
+    };
+
+    GLfloat floor_vertices[] = {
+       -10.0f, 0.0f, -10.0f,   0.0f, 0.0f,                 0.0f, -1.0f, 0.0f,
+       10.0f, 0.0f, -10.0f,    10.0f /* tiling */, 0.0f,   0.0f, -1.0f, 0.0f,
+       -10.0f, 0.0f, 10.0f,    0.0f, 10.0f,                0.0f, -1.0f, 0.0f,
+       10.0f, 0.0f, 10.0f,     10.0f, 10.0f,               0.0f, -1.0f, 0.0f
     };
 
     calculate_average_normals(indices, 12, vertices, 32, 8, 5);
@@ -145,6 +163,10 @@ void create_mesh_objects()
     auto mesh_2 = new Mesh("StupidPyramid");
     mesh_2->create_mesh(vertices, indices, 32, 12);
     mesh_vec.push_back(mesh_2);
+
+    auto mesh_3 = new Mesh("FloorMesh");
+    mesh_3->create_mesh(floor_vertices, floor_indices, 32, 6);
+    mesh_vec.push_back(mesh_3);
 }
 
 bool create_shaders()
@@ -201,12 +223,6 @@ int main(int argc, void** argv)
     GLuint uniform_view_id = 0;
     GLuint uniform_eye_position_id = 0;
 
-    GLuint uniform_ambient_intensity = 0;
-    GLuint uniform_ambient_color = 0;
-
-    GLuint uniform_diffuse_intensity = 0;
-    GLuint uniform_direction = 0;
-
     GLuint uniform_specular_intensity = 0;
     GLuint uniform_shininess = 0;
 
@@ -217,15 +233,45 @@ int main(int argc, void** argv)
         100.0f /* end/limit of projection */
     );
 
-    auto result = brick_texture.load_texture();
-    result &= dirt_texture.load_texture();
+    auto result = brick_texture.load_texture_with_alpha();
+    result &= dirt_texture.load_texture_with_alpha();
+    result &= plain_texture.load_texture_with_alpha();
     assert(result);
 
-    shiny_material = Material(1.0f, 32.0f);
+    shiny_material = Material(4.0f, 156.0f);
     dull_material = Material(0.3f, 4.0f);
 
-    main_light = Light(1.0f, 1.0f, 1.0f, 0.2f, 
-                       2.0f, -1.0f, -2.0f, 0.2f);
+    main_light = DirectionalLight(1.0f, 1.0f, 1.0f, 0.1f, 0.1f, 0.0f, 0.0f, -1.0f);
+
+    unsigned int point_light_count = 0;
+    point_lights[0] = PointLight(
+       0.0f, 0.0f, 1.0f /* color*/, 
+       0.0f, 0.1f /* intensities */, 0.0f, 0.0f, 0.0f, 0.3f, 0.2f, 0.1f
+    );
+    point_lights[1] = PointLight(
+       0.0f, 1.0f, 0.0f /* color*/, 
+       0.0f, 0.1f /* intensities */, 
+       -4.0f, 2.0f, 0.0f /* position */, 
+       0.3f, 0.1f, 0.1f /* scales */
+    );
+
+    unsigned int spot_light_count = 2;
+    spot_lights[0] = SpotLight(
+       1.0f, 1.0f, 1.0f /* color */, 
+       0.0f, 1.0f /* intensities */,
+       0.0f, 0.0f, 0.0f /* position */, 
+       0.0f, -1.0f, 0.0f /* direction */, 
+       1.0f, 0.0f, 0.0f /* scales */, 
+       20.0f /* edge */
+    );
+    spot_lights[1] = SpotLight(
+       1.0f, 1.0f, 1.0f /* color */,
+       0.0f, 2.0f /* intensities */,
+       0.0f, -1.5f, 0.0f /* position */,
+       -100.0f, -1.0f, 0.0f /* direction */,
+       1.0f, 0.0f, 0.0f /* scales */,
+       20.0f /* edge */
+    );
 
     // Main loop
     while (!window.should_close())
@@ -256,21 +302,18 @@ int main(int argc, void** argv)
             uniform_view_id = shader->get_view_location();
             uniform_eye_position_id = shader->get_eye_position_location();
 
-            uniform_ambient_intensity = shader->get_ambient_intensity_location();
-            uniform_ambient_color = shader->get_ambient_color_location();
-
-            uniform_diffuse_intensity = shader->get_diffuse_intensity_location();
-            uniform_direction = shader->get_direction_location();
-
             uniform_specular_intensity = shader->get_specular_intensity_location();
             uniform_shininess = shader->get_shininess_location();
 
-            main_light.use_light(
-               uniform_ambient_intensity, 
-               uniform_ambient_color, 
-               uniform_diffuse_intensity, 
-               uniform_direction
-            );
+            // Lower position so flashlight effect is better
+            glm::vec3 lower_light = camera.get_position();
+            lower_light.y -= 0.3;
+
+            spot_lights[1].set_flash(lower_light, camera.get_direction());
+
+            shader->set_directional_light(&main_light);
+            shader->set_point_lights(point_lights, point_light_count);
+            shader->set_spot_lights(spot_lights, spot_light_count);
 
             {
                 glm::mat4 model{ 1.0f };
@@ -298,6 +341,18 @@ int main(int argc, void** argv)
                 dull_material.use_material(uniform_specular_intensity, uniform_shininess);
 
                 mesh_vec[1]->render_mesh();
+
+                model = glm::mat4{ 1.0f };
+                model = glm::translate(model, glm::vec3{ 0.0f, -2.0f, 0.0f });
+                //model = glm::scale(model, glm::vec3{ 0.4f, 0.4f, 1.0f });
+
+                glUniformMatrix4fv(uniform_model_id, 1, GL_FALSE, glm::value_ptr(model));
+                // projection not needed to repeat
+
+                dirt_texture.use_texture();
+                shiny_material.use_material(uniform_specular_intensity, uniform_shininess);
+
+                mesh_vec[2]->render_mesh();
             }
         }
 

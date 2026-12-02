@@ -1,8 +1,11 @@
 C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Camera.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\Camera.obj
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\DirectionalLight.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\DirectionalLight.obj
 C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Light.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\Light.obj
 C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\main.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\main.obj
 C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Material.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\Material.obj
 C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Mesh.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\Mesh.obj
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\PointLight.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\PointLight.obj
 C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Shader.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\Shader.obj
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\SpotLight.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\SpotLight.obj
 C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Texture.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\Texture.obj
 C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Window.cpp;C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\OpenGLUdemyVS\x64\Debug\Window.obj

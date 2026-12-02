@@ -1,10 +1,21 @@
 ﻿  main.cpp
-C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\main.cpp(67,23): warning C4018: '<': signed/unsigned mismatch
-C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\main.cpp(106,23): warning C4018: '<': signed/unsigned mismatch
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\main.cpp(73,23): warning C4018: '<': signed/unsigned mismatch
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\main.cpp(112,23): warning C4018: '<': signed/unsigned mismatch
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\main.cpp(310,33): warning C4305: '-=': truncation from 'double' to 'T'
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\main.cpp(310,33): warning C4305:         with
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\main.cpp(310,33): warning C4305:         [
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\main.cpp(310,33): warning C4305:             T=float
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\main.cpp(310,33): warning C4305:         ]
+  Model.cpp
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Model.cpp(29,23): warning C4018: '<': signed/unsigned mismatch
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Model.cpp(34,23): warning C4018: '<': signed/unsigned mismatch
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Model.cpp(45,23): warning C4018: '<': signed/unsigned mismatch
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Model.cpp(64,23): warning C4018: '<': signed/unsigned mismatch
+C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\Model.cpp(67,26): warning C4018: '<': signed/unsigned mismatch
   Generating code
-  2 of 577 functions ( 0.3%) were compiled, the rest were copied from previous compilation.
+  7 of 635 functions ( 1.1%) were compiled, the rest were copied from previous compilation.
     0 functions were new in current compilation
-    18 functions had inline decision re-evaluated but remain unchanged
+    86 functions had inline decision re-evaluated but remain unchanged
   Finished generating code
   OpenGLUdemyVS.vcxproj -> C:\dev\OpenGLLearning\OpenGLUdemy\OpenGLUdemyVS\x64\Release\OpenGLUdemyVS.exe
   'pwsh.exe' is not recognized as an internal or external command,
