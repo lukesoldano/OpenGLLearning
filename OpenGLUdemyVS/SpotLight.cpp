@@ -1,6 +1,10 @@
 #include "SpotLight.hpp"
 
 SpotLight::SpotLight(
+   GLuint shadow_width,
+   GLuint shadow_height,
+   GLfloat near_plane,
+   GLfloat far_plane,
    GLfloat red,
    GLfloat green,
    GLfloat blue,
@@ -18,6 +22,10 @@ SpotLight::SpotLight(
    GLfloat edge
 ) :
    PointLight(
+      shadow_width,
+      shadow_height,
+      near_plane,
+      far_plane,
       red, 
       green, 
       blue, 

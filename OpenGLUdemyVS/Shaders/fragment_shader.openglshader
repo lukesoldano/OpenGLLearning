@@ -9,6 +9,7 @@ in vec4 vertex_color;
 in vec2 texture_coordinates;
 in vec3 normal;
 in vec3 fragment_position;
+in vec4 directional_light_space_pos;
 
 out vec4 color;
 
@@ -58,10 +59,55 @@ uniform PointLight point_lights[MAX_POINT_LIGHT_COUNT];
 uniform SpotLight spot_lights[MAX_SPOT_LIGHT_COUNT];
 
 uniform sampler2D texture_sampler;
+uniform sampler2D directional_shadow_map_sampler;
+
 uniform Material material;
+
 uniform vec3 eye_position;
 
-vec4 calculate_light_by_direction(Light light, vec3 direction)
+float calculate_directional_shadow_factor(DirectionalLight light)
+{
+    // Convert to normalized device coordinates
+    vec3 projection_coordinations = directional_light_space_pos.xyz / directional_light_space_pos.w;
+    projection_coordinations = (projection_coordinations * 0.5) + 0.5; // Get to 0, 1 range for U,V
+
+    // .r is single value depth component
+    float current = projection_coordinations.z;
+    
+    // Common bias is 0.05, but it helps to calculate it dynamically and adjust based on angle
+    vec3 normal = normalize(normal);
+    vec3 light_direction = normalize(light.m_direction);
+    
+    // Fixes shadow acne/banding
+    float bias = max(0.05 * (1 - dot(normal, light_direction)), 0.005);
+    
+    // Add PCF - get average shadow value from surrounding 8 pixels
+    // Adds 9 calculations per pixel
+    float shadow = 0.0f;
+    vec2 texel_size = 1.0 / textureSize(directional_shadow_map_sampler, 0);
+    for (int x = -1; x <= 1; ++x)
+    {
+        for (int y = -1; y <= 1; ++y)
+        {
+            float pcf_depth = texture(directional_shadow_map_sampler, projection_coordinations.xy + vec2(x, y) * texel_size).r;
+            shadow += current - bias > pcf_depth ? 1.0 : 0.0;
+        }
+    }
+    
+    shadow /= 9; // 8 neighboring pixel values + self, averaged
+    
+    if (projection_coordinations.z > 1.0)
+    {
+        // Say there's no shadow, because if value is greater than 1.0 it means we are beyond the far plane
+        // Must determine shadow in another way, if we do not do this, everything will be considered shaded
+        // outside of our light projection matrix
+        shadow = 0.0f;
+    }
+    
+    return shadow;
+}
+
+vec4 calculate_light_by_direction(Light light, vec3 direction, float shadow_factor)
 {
 	// Directional light color and intensity
     vec4 ambient_color = vec4(light.m_color, 1.0f) * light.m_ambient_intensity;
@@ -87,12 +133,13 @@ vec4 calculate_light_by_direction(Light light, vec3 direction)
         }
     }
     
-    return (ambient_color + diffuse_color + specular_color);
+    return (ambient_color + (1.0 - shadow_factor) * (diffuse_color + specular_color));
 }
 
 vec4 calculate_directional_light()
 {
-    return calculate_light_by_direction(directional_light.m_base, directional_light.m_direction);
+    float shadow_factor = calculate_directional_shadow_factor(directional_light);
+    return calculate_light_by_direction(directional_light.m_base, directional_light.m_direction, shadow_factor);
 }
 
 vec4 calculate_point_light(PointLight light)
@@ -103,7 +150,7 @@ vec4 calculate_point_light(PointLight light)
     float distance = length(direction);
     direction = normalize(direction);
         
-    vec4 light_color = calculate_light_by_direction(light.m_base, direction);
+    vec4 light_color = calculate_light_by_direction(light.m_base, direction, 0.0f);
         
         // ax^2 + bx + c
     float attenuation = light.m_exponent * distance * distance + light.m_linear * distance + light.m_constant;

@@ -1,0 +1,4 @@
+#version 330
+
+// empty, not needed, could just not use it, but lazy
+void main() {}

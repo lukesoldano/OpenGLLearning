@@ -42,9 +42,20 @@ namespace
     constexpr const char* vertex_shader_path = "Shaders/vertex_shader.openglshader";
     constexpr const char* fragment_shader_path = "Shaders/fragment_shader.openglshader";
 
+    constexpr const char* dsm_vertex_shader_path = "Shaders/dsm_vertex_shader.openglshader";
+    constexpr const char* dsm_fragment_shader_path = "Shaders/dsm_fragment_shader.openglshader";
+
+    constexpr const char* osm_vertex_shader_path = "Shaders/osm_vertex_shader.openglshader";
+    constexpr const char* osm_geometry_shader_path = "Shaders/osm_geometry_shader.openglshader";
+    constexpr const char* osm_fragment_shader_path = "Shaders/osm_fragment_shader.openglshader";
+
     std::vector<Mesh*> mesh_vec;
     std::vector<Shader*> shader_vec;
 
+    Shader dsm_shader;
+    Shader osm_shader;
+
+    glm::mat4 projection;
     Camera camera;
 
     Texture brick_texture {"Textures/brick.png"};
@@ -61,8 +72,24 @@ namespace
     PointLight point_lights[MAX_POINT_LIGHT_COUNT];
     SpotLight spot_lights[MAX_SPOT_LIGHT_COUNT];
 
+    GLint point_light_count = 0;
+    GLint spot_light_count = 0;
+
     GLdouble delta_time = 0.0f;
     GLdouble last_time = 0.0f;
+
+    GLfloat blackhawk_angle = 0.0f;
+
+    GLuint uniform_projection_id = 0;
+    GLuint uniform_model_id = 0;
+    GLuint uniform_view_id = 0;
+    GLuint uniform_eye_position_id = 0;
+
+    GLuint uniform_specular_intensity = 0;
+    GLuint uniform_shininess = 0;
+
+    GLuint uniform_omni_light_position = 0;
+    GLuint uniform_far_plane = 0;
 }
 
 void calculate_average_normals(
@@ -179,10 +206,179 @@ bool create_shaders()
 
     auto shader_1 = new Shader();
     return_value &= shader_1->create_from_files(vertex_shader_path, fragment_shader_path);
-    if (!return_value) return false;
+    if (!return_value) 
+       return false;
     shader_vec.push_back(shader_1);
 
+    return_value &= dsm_shader.create_from_files(dsm_vertex_shader_path, dsm_fragment_shader_path);
+    if (!return_value) 
+       return false;
+
+    return_value &= osm_shader.create_from_files(osm_vertex_shader_path, osm_geometry_shader_path, osm_fragment_shader_path);
+    if (!return_value) 
+       return false;
+
     return true;
+}
+
+void render_scene()
+{
+   glm::mat4 model{ 1.0f };
+   model = glm::translate(model, glm::vec3{ 0.0f, 0.0f, -2.5f });
+   //model = glm::scale(model, glm::vec3{ 0.4f, 0.4f, 1.0f });
+
+   glUniformMatrix4fv(uniform_model_id, 1, GL_FALSE, glm::value_ptr(model));
+
+   brick_texture.use_texture();
+   shiny_material.use_material(uniform_specular_intensity, uniform_shininess);
+
+   mesh_vec[0]->render_mesh();
+
+   ////////////////////////////////////////////////////////////////////
+
+   model = glm::mat4{ 1.0f };
+   model = glm::translate(model, glm::vec3{ 0.0f, 2.5f, -2.5f });
+
+   glUniformMatrix4fv(uniform_model_id, 1, GL_FALSE, glm::value_ptr(model));
+
+   dirt_texture.use_texture();
+   dull_material.use_material(uniform_specular_intensity, uniform_shininess);
+
+   mesh_vec[1]->render_mesh();
+
+   ////////////////////////////////////////////////////////////////////
+
+   model = glm::mat4{ 1.0f };
+   model = glm::translate(model, glm::vec3{ 0.0f, -2.0f, 0.0f });
+
+   glUniformMatrix4fv(uniform_model_id, 1, GL_FALSE, glm::value_ptr(model));
+
+   dirt_texture.use_texture();
+   shiny_material.use_material(uniform_specular_intensity, uniform_shininess);
+
+   mesh_vec[2]->render_mesh();
+
+   ////////////////////////////////////////////////////////////////////
+
+   model = glm::mat4{ 1.0f };
+   model = glm::translate(model, glm::vec3{ -12.0f, 0.0f, 18.0f });
+   model = glm::scale(model, glm::vec3{ 0.01f, 0.01f, 0.01f });
+
+   glUniformMatrix4fv(uniform_model_id, 1, GL_FALSE, glm::value_ptr(model));
+
+   shiny_material.use_material(uniform_specular_intensity, uniform_shininess);
+
+   x_wing_model.render_model();
+
+   ////////////////////////////////////////////////////////////////////
+   blackhawk_angle += 0.1f;
+   if (blackhawk_angle > 360.f)
+      blackhawk_angle = 0.1f;
+
+   model = glm::mat4{ 1.0f };
+   model = glm::rotate(model, -blackhawk_angle * TO_RADIANS, glm::vec3(0.0f, 1.0f, 0.0f));
+   model = glm::translate(model, glm::vec3{ -8.0f, 2.0f, 0.0f });
+   model = glm::rotate(model, -20.0f * TO_RADIANS, glm::vec3(0.0f, 0.0f, 1.0f));
+   model = glm::rotate(model, -90.0f * TO_RADIANS, glm::vec3(1.0f, 0, 0));
+   model = glm::scale(model, glm::vec3{ 0.4f, 0.4f, 0.4f });
+
+   glUniformMatrix4fv(uniform_model_id, 1, GL_FALSE, glm::value_ptr(model));
+
+   shiny_material.use_material(uniform_specular_intensity, uniform_shininess);
+
+   blackhawk_model.render_model();
+
+   ////////////////////////////////////////////////////////////////////
+}
+
+void directional_shadow_map_pass(DirectionalLight* light)
+{
+   auto shader_context = dsm_shader.use_shader();
+
+   glViewport(0, 0, light->get_shadow_map()->get_width(), light->get_shadow_map()->get_height());
+
+   light->get_shadow_map()->write();
+   glClear(GL_DEPTH_BUFFER_BIT);
+
+   // Model already attached in each render pass
+   uniform_model_id = dsm_shader.get_model_location();
+
+   auto light_transform = light->calculate_light_transform();
+   dsm_shader.set_directional_light_transform(&light_transform);
+
+   render_scene();
+
+   glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+
+void omni_shadow_map_pass(PointLight* light)
+{
+   auto shader_context = osm_shader.use_shader();
+
+   glViewport(0, 0, light->get_shadow_map()->get_width(), light->get_shadow_map()->get_height());
+
+   light->get_shadow_map()->write();
+   glClear(GL_DEPTH_BUFFER_BIT);
+
+   // Model already attached in each render pass
+   uniform_model_id = osm_shader.get_model_location();
+
+   uniform_omni_light_position = osm_shader.get_omni_light_position_location();
+   uniform_far_plane = osm_shader.get_far_plane_location();
+
+   auto position = light->get_position();
+   glUniform3f(uniform_omni_light_position, position.x, position.y, position.z);
+   glUniform1f(uniform_far_plane, light->get_far_plane());
+   osm_shader.set_light_matrices(light->calculate_light_transform());
+
+   render_scene();
+
+   glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+
+void render_pass(glm::mat4 view_matrix)
+{
+   auto shader = shader_vec[0];
+   auto shader_context = shader->use_shader();
+
+   {
+      uniform_model_id = shader->get_model_location();
+      uniform_projection_id = shader->get_projection_location();
+      uniform_view_id = shader->get_view_location();
+      uniform_eye_position_id = shader->get_eye_position_location();
+
+      uniform_specular_intensity = shader->get_specular_intensity_location();
+      uniform_shininess = shader->get_shininess_location();
+
+      glViewport(0, 0, SCREEN_WIDTH_PX, SCREEN_HEIGHT_PX);
+
+      // Clear window
+      glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+      glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT /* enable depth buffer */);
+
+      glUniformMatrix4fv(uniform_projection_id, 1, GL_FALSE, glm::value_ptr(projection));
+      glUniformMatrix4fv(uniform_view_id, 1, GL_FALSE, glm::value_ptr(view_matrix));
+      glUniform3f(uniform_eye_position_id, camera.get_position().x, camera.get_position().y, camera.get_position().z);
+
+      shader->set_directional_light(&main_light);
+      auto light_transform = main_light.calculate_light_transform();
+      shader->set_directional_light_transform(&light_transform);
+
+      shader->set_point_lights(point_lights, point_light_count);
+      shader->set_spot_lights(spot_lights, spot_light_count);
+
+      // Texture 0 is for our textures used by models, use 1 instead
+      main_light.get_shadow_map()->read(GL_TEXTURE1);
+      shader->set_texture(0);
+      shader->set_directional_shadow_map(1);
+
+      // Lower position so flashlight effect is better
+      glm::vec3 lower_light = camera.get_position();
+      lower_light.y -= 0.3;
+      //spot_lights[1].set_flash(lower_light, camera.get_direction());
+
+      render_scene();
+   }
 }
 
 int terminate_app(const char* print_str, bool success)
@@ -220,22 +416,14 @@ int main(int argc, void** argv)
     if (!create_shaders())
         return terminate_app("Failed to create shaders!", false);
 
-    camera = Camera(glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, 0.0f, 5.0f, 0.5f);
-
-    GLuint uniform_projection_id = 0;
-    GLuint uniform_model_id = 0;
-    GLuint uniform_view_id = 0;
-    GLuint uniform_eye_position_id = 0;
-
-    GLuint uniform_specular_intensity = 0;
-    GLuint uniform_shininess = 0;
-
-    glm::mat4 projection = glm::perspective(
-        45.0f, /* FOV (y-direction) */ 
-        (GLfloat)window.get_buffer_width() / (GLfloat)window.get_buffer_height(), /* aspect ratio */
-        0.1f, /* start of projection (tip of cornea not inside head */
-        100.0f /* end/limit of projection */
+    projection = glm::perspective(
+       glm::radians(60.0f), /* FOV (y-direction) */
+       (GLfloat)window.get_buffer_width() / (GLfloat)window.get_buffer_height(), /* aspect ratio */
+       0.1f, /* start of projection (tip of cornea not inside head */
+       100.0f /* end/limit of projection */
     );
+
+    camera = Camera(glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, 0.0f, 5.0f, 0.5f);
 
     auto result = brick_texture.load_texture_with_alpha();
     result &= dirt_texture.load_texture_with_alpha();
@@ -248,22 +436,36 @@ int main(int argc, void** argv)
     x_wing_model.load_model("Models/x-wing.obj");
     blackhawk_model.load_model("Models/uh60.obj");
 
-    main_light = DirectionalLight(1.0f, 1.0f, 1.0f, 0.3f, 0.6f, 0.0f, 0.0f, -1.0f);
-
-    unsigned int point_light_count = 2;
-    point_lights[0] = PointLight(
-       0.0f, 0.0f, 1.0f /* color*/, 
-       0.0f, 0.1f /* intensities */, 0.0f, 0.0f, 0.0f, 0.3f, 0.2f, 0.1f
+    main_light = DirectionalLight(
+       2048, 2048 /* shadow dimms */,
+       1.0f, 1.0f, 1.0f /* color*/,
+       0.1f, 0.3f /* intensities */,
+       0.0f, -15.0f, -10.0f /* direction */
     );
+
+    point_lights[0] = PointLight(
+       1024, 1024 /* shadow dimms */,
+       0.01f, 100.0f /* near, far */,
+       0.0f, 0.0f, 1.0f /* color*/, 
+       0.0f, 0.1f /* intensities */, 
+       0.0f, 0.0f, 0.0f /* position */,
+       0.3f, 0.2f, 0.1f /* scales */
+    );
+    ++point_light_count;
+
     point_lights[1] = PointLight(
+       1024, 1024 /* shadow dimms */,
+       0.01f, 100.0f /* near, far */,
        0.0f, 1.0f, 0.0f /* color*/, 
        0.0f, 0.1f /* intensities */, 
        -4.0f, 2.0f, 0.0f /* position */, 
        0.3f, 0.1f, 0.1f /* scales */
     );
+    ++point_light_count;
 
-    unsigned int spot_light_count = 2;
     spot_lights[0] = SpotLight(
+       1024, 1024 /* shadow dimms */,
+       0.01f, 100.0f /* near, far */,
        1.0f, 1.0f, 1.0f /* color */, 
        0.0f, 1.0f /* intensities */,
        0.0f, 0.0f, 0.0f /* position */, 
@@ -271,7 +473,11 @@ int main(int argc, void** argv)
        1.0f, 0.0f, 0.0f /* scales */, 
        20.0f /* edge */
     );
+    ++spot_light_count;
+
     spot_lights[1] = SpotLight(
+       1024, 1024 /* shadow dimms */,
+       0.01f, 100.0f /* near, far */,
        1.0f, 1.0f, 1.0f /* color */,
        0.0f, 2.0f /* intensities */,
        0.0f, -1.5f, 0.0f /* position */,
@@ -279,6 +485,7 @@ int main(int argc, void** argv)
        1.0f, 0.0f, 0.0f /* scales */,
        20.0f /* edge */
     );
+    ++spot_light_count;
 
     // Main loop
     while (!window.should_close())
@@ -296,105 +503,19 @@ int main(int argc, void** argv)
             static_cast<GLfloat>(window.get_cursor_y_change())
         );
 
-        // Clear window
-        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT /* enable depth buffer */);
+        directional_shadow_map_pass(&main_light);
 
+        for (auto i = 0; i < point_light_count; ++i)
         {
-            auto shader = shader_vec[0];
-            auto shader_context = shader->use_shader();
-
-            uniform_model_id = shader->get_model_location();
-            uniform_projection_id = shader->get_projection_location();
-            uniform_view_id = shader->get_view_location();
-            uniform_eye_position_id = shader->get_eye_position_location();
-
-            uniform_specular_intensity = shader->get_specular_intensity_location();
-            uniform_shininess = shader->get_shininess_location();
-
-            // Lower position so flashlight effect is better
-            glm::vec3 lower_light = camera.get_position();
-            lower_light.y -= 0.3;
-
-            spot_lights[1].set_flash(lower_light, camera.get_direction());
-
-            shader->set_directional_light(&main_light);
-            shader->set_point_lights(point_lights, point_light_count);
-            shader->set_spot_lights(spot_lights, spot_light_count);
-
-            {
-                glm::mat4 model{ 1.0f };
-                model = glm::translate(model, glm::vec3{0.0f, 0.0f, -2.5f});
-                //model = glm::scale(model, glm::vec3{ 0.4f, 0.4f, 1.0f });
-
-                glUniformMatrix4fv(uniform_model_id, 1, GL_FALSE, glm::value_ptr(model));
-                glUniformMatrix4fv(uniform_projection_id, 1, GL_FALSE, glm::value_ptr(projection));
-                glUniformMatrix4fv(uniform_view_id, 1, GL_FALSE, glm::value_ptr(camera.calculate_view_matrix()));
-                glUniform3f(uniform_eye_position_id, camera.get_position().x, camera.get_position().y, camera.get_position().z);
-
-                brick_texture.use_texture();
-                shiny_material.use_material(uniform_specular_intensity, uniform_shininess);
-
-                mesh_vec[0]->render_mesh();
-
-                ////////////////////////////////////////////////////////////////////
-
-                model = glm::mat4{ 1.0f };
-                model = glm::translate(model, glm::vec3{ 0.0f, 2.5f, -2.5f });
-                //model = glm::scale(model, glm::vec3{ 0.4f, 0.4f, 1.0f });
-
-                glUniformMatrix4fv(uniform_model_id, 1, GL_FALSE, glm::value_ptr(model));
-                // projection not needed to repeat
-
-                dirt_texture.use_texture();
-                dull_material.use_material(uniform_specular_intensity, uniform_shininess);
-
-                mesh_vec[1]->render_mesh();
-
-                ////////////////////////////////////////////////////////////////////
-
-                model = glm::mat4{ 1.0f };
-                model = glm::translate(model, glm::vec3{ 0.0f, -2.0f, 0.0f });
-                //model = glm::scale(model, glm::vec3{ 0.4f, 0.4f, 1.0f });
-
-                glUniformMatrix4fv(uniform_model_id, 1, GL_FALSE, glm::value_ptr(model));
-                // projection not needed to repeat
-
-                dirt_texture.use_texture();
-                shiny_material.use_material(uniform_specular_intensity, uniform_shininess);
-
-                mesh_vec[2]->render_mesh();
-
-                ////////////////////////////////////////////////////////////////////
-
-                model = glm::mat4{ 1.0f };
-                model = glm::translate(model, glm::vec3{ -12.0f, 0.0f, 18.0f });
-                model = glm::scale(model, glm::vec3{ 0.01f, 0.01f, 0.01f });
-
-                glUniformMatrix4fv(uniform_model_id, 1, GL_FALSE, glm::value_ptr(model));
-                // projection not needed to repeat
-
-                shiny_material.use_material(uniform_specular_intensity, uniform_shininess);
-
-                x_wing_model.render_model();
-
-                ////////////////////////////////////////////////////////////////////
-
-                model = glm::mat4{ 1.0f };
-                model = glm::translate(model, glm::vec3{ -3.0f, 2.0f, 0.0f });
-                model = glm::scale(model, glm::vec3{ 0.4f, 0.4f, 0.4f });
-                model = glm::rotate(model, -90.0f * TO_RADIANS, glm::vec3(1.0f, 0, 0));
-
-                glUniformMatrix4fv(uniform_model_id, 1, GL_FALSE, glm::value_ptr(model));
-                // projection not needed to repeat
-
-                shiny_material.use_material(uniform_specular_intensity, uniform_shininess);
-
-                blackhawk_model.render_model();
-
-                ////////////////////////////////////////////////////////////////////
-            }
+           omni_shadow_map_pass(&point_lights[i]);
         }
+
+        for (auto i = 0; i < spot_light_count; ++i)
+        {
+           omni_shadow_map_pass(&spot_lights[i]);
+        }
+
+        render_pass(camera.calculate_view_matrix());
 
         window.swap_buffers();
     }

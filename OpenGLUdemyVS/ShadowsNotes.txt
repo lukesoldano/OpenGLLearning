@@ -1,0 +1,159 @@
+* Shadow Mapping
+	* Literally create a map of shadows by a light
+	* use the map to determine where not to apply light
+	* Map is a 2d texture
+	* Map created using a framebuffer, that writes to a texture, so two rendering passes needed
+		* One for creating shadow map, second for drawing scene
+	* Render the scene from the perspective of the light source for the first pass to create the map
+		* Distances to objects stored in a texture
+		* Shaders don't just create color output, depth buffer is also being stored alongside color buffer
+			* Determines how deep into a frustrum a fragment is (value from 0 to 1)
+				* Remember, frustrum is the box the camera can see
+				* 0 is near plane (close), 1 is far plane (far)
+			* Directional shadow mapping, we use an orthographic view in the shadow mapping pass
+			* Framebuffer object is how we extract depth data
+				* FrameBuffer bound is '0', this is the default buffer drawn to the screen when buffer swap is called
+				* We can find a third frame buffer and draw to that, where the first two are constantly swapped for viewing
+					* We will create a texture with a float value (not like other textures with RGB/RGBA)
+					* This texture gets updated with framebuffer depth data every frame
+	* Shader logic
+		* Simple steps
+			* Apply projection and view matrices as if light source is the camera
+			* Apply model matrix of each object
+			* Fragment shader not needed, depth buffer is written automatically/don't need color
+				* Reminder vertex shader is only mandatory shader
+		* Directional light shadow map is different to point/spot light shadow maps
+		* View matrix should consist of reverse of directional light's direction (simulating light in that direction)
+			* View matrix is simply the direction of light
+		* Projection matrix is different than view matrix, the frustrum of the perspective projection fans out
+			* Directional light rays are all parallel, and they must not fan out, thus....
+				* We must use orthographic projection matrix as opposed to our standard perspective projection used for matching eye shape
+	* Using the shadow map
+		* After rendering scene with shadow map shader, the texture bound to it is occupied with shadow map data
+		* Then call shadow map pass with the frame buffer
+		* Make sure to unbind framebuffer used for shadow map after using it, reform it next frame
+		* Now we bind texture to main shader and use it
+		* Need to access view matrix used in shadow map shader (with light's perspective) 
+			* In order to relate the fragment from the perspective of the light and the camera in our main shader 
+				* Allows us to compare shadow map data to main shader data
+				* We are accessing poitns on the shadow map with the light source perspective's fragment coordinates this way
+					* Need to convert light source perspective fragment's coordinate sto "normalized device coordinates" (values between -1 and 1)
+			* Need to perform "perspective divide", similar to how coordinates created when moving to fragment shader
+				* However, those only applied to gl position
+				* We need to do it manually for the position relative to light source
+					* Easy calc: Divide vector by its 'w' component (why we use a vec4, fourth value usually being 1)
+						* vec3 projCoords = LightSpacePos.xyz / LightSpacePos.w
+						* Then we need to scale the projCoords to 0,1 to match the 0,1 values of a texture (u,v coords are b/w 0 and 1)
+							* projCoords = (projCoords * 0.5) + 0.5 
+								* This moves -1 to 0 and 1 to 1
+		* With everything now able to be translated...
+			* Now we use texture function to get closest depth measured during shadow map pass
+				* float closest = texture(shadowMap, projCoords.xy).r	
+					* .r is the first depth from the perspective of the light at the same coord
+					* We now compare the z value from proojCoords to this depth
+						* If current depth is larger than closest, it is further away than the first point the light hits at that angle
+							* We it must be in a shadow
+						* Otherwise, it is the same point, so it is getting full light
+				* To apply shadow, simply add or remove diffuse and specular (retain ambient as its always present)
+					* color = fragColor * (ambient + (1.0 - shadow) * (diffuse + specular))
+						* We use 1.0 - shadow so we can scale the value particularly around the edge of the shadow
+	* Problems that can occur during shadow mapping
+		* Shadow acne 
+			* Looks like banding
+			* Occurs due to resolution issues between your screen and the texture holding the shadow map
+			* Imagine lighting a surface at an angle
+				* When rendering from a less slanted angel, two pixels may converage on the one texel on the shadow map
+					* Two points map to same pixel of texture
+					* One point could be mistaken as being behind a point next to it
+					* This is due to the calculation and a point seeming slighty further behind another point that shares the same texel
+						* Thus lighting isn't applied and shadows appear and cause banding
+			* Only time things are normally lit is if the depth and z points are equal
+				* Given that this can cause shadow acne we must add a bias to account for this problem
+					* Move everything slightly closer to the camera to fake a closer depth and check if point is CLOSER than shadow depth
+						* Doesn't make sense in that, nothing should be closer than shadow map depth, but helps us account for the issue'
+							* This bias must be small otherwise peter panning occurs
+								* Lighting is moved too far forward, bias offset causes areas close to shadow source to dissapear because depths are close
+									* Shadow shifts away from the object
+									* Based in tale from Peter Pan where shadow gets away from him and starts chasing him
+		* Oversampling
+				* What about areas outside of the projection frustrum used to create the shadow map
+					* Values will be outside the u,v range of 0,1 so we start invoking the texture wrap
+				* Solution to this is to set texture type to use border with values all consisting of 0 (always lowest depth value, so always lit)
+					* For values beyond far plane and therefore greater than 1, initialize to 0
+						* Shadowing effect can't reach it, so just always light it
+		* Shadow Mapping PCF
+			* Edges of shadows are limited to resolution of texture shadow map is written to
+				* This causes unsightly pixelated edges
+			* Solution: Sample surrounding texels and calculate the average shadow, apply only partial shadows for shadowed areas
+				* Percentage-Closer Filtering (PCF)
+				* Can get dangerously intensive if used improperly
+			* Get depth value of surrounding texels, such as 8 immediate surrounding
+				* If they are in shadow, increment shadow value
+				* When done, divide shadow value by number of samples (EG: max shadow = 3/9 == 33% shadow)
+					* Apply percentage of shadow using this value
+					* More samples = better fade effect, but performance hit
+						* Every fragment will take this number of samples, so we may increase # of calcs per frag by 9
+						* This is often one of the values you are changin in settings for shadows in games
+	* Omnidirectional Shadows, Cube Maps, and the Geometry Shader
+		* Omnidirectional shadow maps are used for point lights and spot lights
+			* Basic theory of shadow maps is the same, but need to ahndle shadows in every direction, can't just use a single texture
+			* Cubemap gives us multiple textures to handle every direction
+		* Cubemaps
+			* Technically exists as 6 textures, one for each face, but referenced in GLSL as if a single texture
+			* Don't need to use u,v values
+			* Can access point on a cube map with direction vector pointing to texel on cube map, from center of cube
+				* Don't need to do a light transform matrix for each light
+				* We can assume the cube map is around the position of the light and find the direction from the light source to the fragment to find the shadow using that same direction
+			* The complication is that we need 6 versions of the projection x view matrix
+		* For an OSM we use a perspective projection instead of orthographic projection
+			* 90 degree perspective ensures all 360 degrees around one axis can be covered
+			* Near and far decide size of the cube (how far light reaches)
+			* Create 6 light transforms with projection matrix, one for each direction
+		* Geometry Shader
+			* Vertex shader only needs to do world space transformation, multiply vertex by model matrix
+			* Project and view will be applied in the geometry shader
+			* Geometry shader is another shader type that happens between vertex and fragment shaders
+				* Prevents us from needing to do a shadow pass per side (6)
+				* Handles primitives (Points, lines, triangles, etc)
+				* Can handle groups of vertices and can manipulate entire primitives
+				* Can also create entirely NEW primitives
+				* Don't explicitly specify output variable
+					* Instead use EmitVertex and EndPrimitive
+						* EmitVertex creates vertex at location stored in gl_Position
+						* EndPrimitives stores primitive created by last EmitVertex calls and starts a new primitive
+			* We specify layout by the type of primitive we expect to come in, and output is the primitive type we expect to output
+				* EG: If we emit 4 but specified a triangle, last vertex is just cut off
+			* One other value, gl_Layer
+				* Since we attach a cubemap to the framebuffer, the framebuffer has multiple layers: one for each output texture in the cubemap
+				* Set the value of Gl_Layer to determine which one to write to when calling EmitVertex
+			* We can render each object six times for each of the directions of the light source in one render pass
+				* Alternative is to do 6 shadow render passes and switch out the light transform matrix each time
+		* Using the shadow cubemap
+			* GLSL has type samplecube, bind cubemap to this
+			* When using texture instead of uv, supply a direction vector
+				* Use direction of light source to fragment being checked
+			* Using far plane, convert depth value to actual value: closest = texture(depthMap, fragTOLight).r; closest *= far_plane;
+				* Then compare this value to the length of fragToLight (distance from fragment to light source) and use this to determine shadow
+		* Common mistake when applying multiple point lights
+			* In theory it's easy, every light has a sampler cube
+			* Shadow map pass, exactly as before
+			* Render pass as before, however...
+				* By default, samplers are mapped to texture unit 0
+					* If you have a sampler2d mapped to unit0 and you have an array of unused point lights, their samplercubes will remain as default (texture unit 0)
+						* Default value is zero
+						* Will have a SamplerCube and and Sampler2D bound to same value, OpenGL forbids this, causes crash
+							* Find way to ensure all sampler types have unique texture units
+		* PCF
+			* Essentially the same concept, but with a third dimmension (not u,v - x,y,z)
+			* Third dimmension becomes intensive, cubes the amount of values used
+			* And a lot of samples are close to the original
+			* One solution, is use pre-defiend offset directions that are likely to be well spaced
+				* We are going to create 20 offset directions and use those
+			* Another optimization...
+				* The pre-defined offsets are directions, not relative positions
+					* We can scale how far we sample in a direction
+					* So you can scale how far sample is based on viewer distance
+					* If user is close: sample more close to original vector
+					* If user is distant: sample more distant from original vector
+						* Creating our own filter
+

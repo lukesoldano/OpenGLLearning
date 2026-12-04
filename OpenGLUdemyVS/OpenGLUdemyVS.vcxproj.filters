@@ -24,9 +24,6 @@
     <ClCompile Include="Shader.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="Window.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="Camera.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -49,6 +46,15 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Model.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ShadowMap.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Window.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="OmniShadowMap.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -92,6 +98,12 @@
     <ClInclude Include="Model.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ShadowMap.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="OmniShadowMap.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="Shaders\fragment_shader.openglshader">
@@ -100,9 +112,27 @@
     <None Include="Shaders\vertex_shader.openglshader">
       <Filter>Resource Files</Filter>
     </None>
+    <None Include="Shaders\dsm_fragment_shader.openglshader">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Shaders\dsm_vertex_shader.openglshader">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Shaders\osm_fragment_shader.openglshader">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Shaders\osm_geometry_shader.openglshader">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Shaders\osm_vertex_shader.openglshader">
+      <Filter>Resource Files</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <Text Include="PhongLightingNotes.txt">
+      <Filter>Resource Files</Filter>
+    </Text>
+    <Text Include="ShadowsNotes.txt">
       <Filter>Resource Files</Filter>
     </Text>
   </ItemGroup>

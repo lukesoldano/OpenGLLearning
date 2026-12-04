@@ -7,15 +7,19 @@ layout (location = 2) in vec3 in_normal;
 uniform mat4 model;
 uniform mat4 projection;
 uniform mat4 view;
+uniform mat4 directional_light_transform; // projection * view, where camera is and looking
 
 out vec4 vertex_color;
 out vec2 texture_coordinates;
 out vec3 normal;
 out vec3 fragment_position;
+out vec4 directional_light_space_pos;
 
 void main()
 {
     gl_Position = projection * view * model * vec4(pos, 1.0);
+    directional_light_space_pos = directional_light_transform * model * vec4(pos, 1.0);
+    
     vertex_color = vec4(clamp(pos, 0.0f, 1.0f), 1.0f);
 
     texture_coordinates = texture;

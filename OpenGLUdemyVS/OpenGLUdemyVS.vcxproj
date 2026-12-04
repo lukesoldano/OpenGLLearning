@@ -118,14 +118,14 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\External\glfw-3.5.1\include;$(ProjectDir)..\External\glm-1.0.3\;$(ProjectDir)..\External\glew-2.3.1\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\External\glfw-3.5.1\include;$(ProjectDir)..\External\glm-1.0.3\;$(ProjectDir)..\External\glew-2.3.1\include;$(ProjectDir)..\External\assimp-3.3.1\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>$(ProjectDir)..\External\glfw-3.5.1\lib-vc2022;$(ProjectDir)..\External\glew-2.3.1\lib\Release\x64</AdditionalLibraryDirectories>
-      <AdditionalDependencies>opengl32.lib;glew32.lib;glfw3.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(ProjectDir)..\External\glfw-3.5.1\lib-vc2022;$(ProjectDir)..\External\glew-2.3.1\lib\Release\x64;$(ProjectDir)..\External\assimp-3.3.1\lib</AdditionalLibraryDirectories>
+      <AdditionalDependencies>opengl32.lib;glew32.lib;glfw3.lib;assimp-vc140-mt.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
       <Command>copy "$(ProjectDir)..\External\glew-2.3.1\bin\Release\x64\glew32.dll" "$(ProjectDir)"
@@ -162,8 +162,10 @@
     <ClCompile Include="Material.cpp" />
     <ClCompile Include="Mesh.cpp" />
     <ClCompile Include="Model.cpp" />
+    <ClCompile Include="OmniShadowMap.cpp" />
     <ClCompile Include="PointLight.cpp" />
     <ClCompile Include="Shader.cpp" />
+    <ClCompile Include="ShadowMap.cpp" />
     <ClCompile Include="SpotLight.cpp" />
     <ClCompile Include="Texture.cpp" />
     <ClCompile Include="Window.cpp" />
@@ -176,19 +178,27 @@
     <ClInclude Include="Material.hpp" />
     <ClInclude Include="Mesh.hpp" />
     <ClInclude Include="Model.hpp" />
+    <ClInclude Include="OmniShadowMap.hpp" />
     <ClInclude Include="PointLight.hpp" />
     <ClInclude Include="Shader.hpp" />
+    <ClInclude Include="ShadowMap.hpp" />
     <ClInclude Include="SpotLight.hpp" />
     <ClInclude Include="stb_image.h" />
     <ClInclude Include="Texture.hpp" />
     <ClInclude Include="Window.hpp" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Shaders\dsm_fragment_shader.openglshader" />
+    <None Include="Shaders\dsm_vertex_shader.openglshader" />
     <None Include="Shaders\fragment_shader.openglshader" />
+    <None Include="Shaders\osm_fragment_shader.openglshader" />
+    <None Include="Shaders\osm_geometry_shader.openglshader" />
+    <None Include="Shaders\osm_vertex_shader.openglshader" />
     <None Include="Shaders\vertex_shader.openglshader" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="PhongLightingNotes.txt" />
+    <Text Include="ShadowsNotes.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

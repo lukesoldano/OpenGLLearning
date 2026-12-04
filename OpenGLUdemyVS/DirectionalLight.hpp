@@ -7,6 +7,8 @@ class DirectionalLight : public Light
 public:
 
    DirectionalLight(
+      GLuint shadow_width,
+      GLuint shadow_height,
       GLfloat red,
       GLfloat green,
       GLfloat blue,
@@ -29,6 +31,8 @@ public:
       GLuint diffuse_intensity_location,
       GLuint direction_location
    );
+
+   glm::mat4 calculate_light_transform();
 
 private:
 

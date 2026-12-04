@@ -7,6 +7,10 @@ class SpotLight : public PointLight
 public:
 
    SpotLight(
+      GLuint shadow_width,
+      GLuint shadow_height,
+      GLfloat near_plane,
+      GLfloat far_plane,
       GLfloat red,
       GLfloat green,
       GLfloat blue,

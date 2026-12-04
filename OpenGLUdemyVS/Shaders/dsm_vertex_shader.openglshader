@@ -1,0 +1,12 @@
+#version 330
+
+layout (location = 0) in vec3 pos;
+
+uniform mat4 model;
+uniform mat4 directional_light_transform; // projection * view, where camera is and looking
+
+void main()
+{
+    // Convert to world space relative to where light is looking
+    gl_Position = directional_light_transform * model * vec4(pos, 1.0f);
+}
